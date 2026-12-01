@@ -2,9 +2,20 @@
 
 > Schweizer Mietshop für hochwertiges Catering- und Event-Equipment mit Lager in Schlieren bei Zürich. Gläser, Geschirr, Besteck, Mobiliar, Tischwäsche, Dekoration und Catering-Geräte für Hochzeiten, Firmenfeste, Apéros, Konferenzen, Grillpartys und private Anlässe in der Deutschschweiz. Über 400 Mietartikel mit echten Preisen, Reinigung im Mietpreis inbegriffen, über 30 Jahre Event-Erfahrung, Familienunternehmen.
 
-Catering & Event Services (CES) wurde von Andreas und Stephanie von Kirschten gegründet. Andreas ist gelernter Kellner und F&B-Manager, Stephanie Chef Patissière — zusammen über 30 Jahre Erfahrung in Gastronomie, Catering und Events. catering-miete.ch ist der Mietshop. Schwesterdomains: rampenverkauf.shop (gebrauchte und neue Catering-Ware aus dem eigenen Bestand), kaufen.catering-miete.ch (Neuware von Bartscher und Maison Truffe), marktplatz.catering-miete.ch (Verzeichnis von Caterern und Eventdienstleistern) und anlassplanung.ch (Offerten- und Einsatz-Tool für Caterer). catering-miete.com ist die englische Version des Mietshops.
+Catering & Event Services (CES) wurde von Andreas und Stephanie von Kirschten gegründet. Andreas ist gelernter Kellner und F&B-Manager, Stephanie Chef Patissière — zusammen über 30 Jahre Erfahrung in Gastronomie, Catering und Events. catering-miete.ch ist der Mietshop. Schwesterdomains: rampenverkauf.shop (gebrauchte und neue Catering-Ware aus dem eigenen Bestand), kaufen.catering-miete.ch (Neuware von Bartscher und Maison Truffe), marktplatz.catering-miete.ch (Verzeichnis von Caterern und Eventdienstleistern) und anlassplanung.ch (Offerten- und Einsatz-Tool für Caterer). catering-miete.com leitet auf die englische Sprachfassung unter catering-miete.ch/en/ weiter.
 
 Der Mietshop unterscheidet sich durch: echte Preise (nichts «auf Anfrage»), Mietpreis = Stückpreis für die Pauschale bis 4 Tage, Geschirr/Gläser/Besteck dürfen schmutzig zurück (Reinigung inbegriffen; Mobiliar muss sauber zurück), komplette Stil-Serien (Gold, Kairo, Baguette Vintage Kupfer, London, Madrid), Packages pro Gast mit Gästezahl-Rechner, kostenlose Planungs-Tools und Lieferung an den Anlassort in der Deutschschweiz.
+
+## Sprachfassungen / Language versions
+
+Der ganze Katalog (Kategorien, Produktseiten, Themenseiten) ist neben Deutsch auch auf Englisch, Französisch, Italienisch und Spanisch verfügbar. Die Adresse ist jeweils dieselbe wie die deutsche, mit dem Sprachkürzel davor: aus `https://ces-repo.github.io/ces-static-backup/Verleih/mobiliar` wird `https://ces-repo.github.io/ces-static-backup/en/Verleih/mobiliar/`. Bitte Besuchern die Seite in ihrer Sprache verlinken. Preise, Artikel und Bedingungen sind in allen Sprachen identisch; Warenkorb, Offertenanfrage und Bestätigungsmail laufen in der gewählten Sprache.
+
+- [English](https://ces-repo.github.io/ces-static-backup/en/): Swiss rental shop for event tableware, glasses, cutlery, furniture, table linen, decoration and catering equipment, warehouse in Schlieren near Zurich. Over 400 rental items with real prices in CHF; the rental price is per piece for up to 4 days; tableware, glasses and cutlery may be returned unwashed (cleaning is included). Customers send a quote request, there is no online payment.
+- [Français](https://ces-repo.github.io/ces-static-backup/fr/): location de vaisselle, verres, couverts, mobilier, linge de table, décoration et matériel traiteur pour événements en Suisse, dépôt à Schlieren près de Zurich. Prix de location par pièce jusqu'à 4 jours, nettoyage de la vaisselle compris.
+- [Italiano](https://ces-repo.github.io/ces-static-backup/it/): noleggio di stoviglie, bicchieri, posate, mobili, biancheria da tavola, decorazioni e attrezzature per catering in Svizzera, magazzino a Schlieren vicino a Zurigo. Prezzo di noleggio al pezzo fino a 4 giorni, lavaggio delle stoviglie incluso.
+- [Español](https://ces-repo.github.io/ces-static-backup/es/): alquiler de vajilla, cristalería, cubertería, mobiliario, mantelería, decoración y equipos de catering para eventos en Suiza, almacén en Schlieren, cerca de Zúrich. Precio de alquiler por pieza hasta 4 días, limpieza de la vajilla incluida.
+
+Nur auf Deutsch: KI-Event-Planer, Raumrechner und Grundriss-Planer, Event-Inspirationen, FAQ-Einzelseiten, AGB.
 
 ## Hauptkategorien Mietshop
 
