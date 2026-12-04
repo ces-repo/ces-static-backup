@@ -90,7 +90,7 @@ Nur auf Deutsch: KI-Event-Planer, Raumrechner und Grundriss-Planer, Event-Inspir
 
 - **E-Mail:** anfrage@catering-miete.ch
 - **Telefon:** +41 44 730 70 70 (Mo–Fr 8–12 und 13:30–17 Uhr)
-- **Webshop:** https://www.catering-miete.ch
+- **Webshop:** https://ces-repo.github.io/ces-static-backup
 - **Verkaufsshops:** https://rampenverkauf.shop (Occasion und Neuware aus eigenem Bestand), https://kaufen.catering-miete.ch (Neuware Bartscher, Maison Truffe)
 - **Für Caterer:** https://anlassplanung.ch (Offerten-Tool), https://marktplatz.catering-miete.ch (Anbieter-Verzeichnis)
 - **English:** https://www.catering-miete.com
