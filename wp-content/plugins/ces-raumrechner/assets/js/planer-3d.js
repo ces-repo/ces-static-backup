@@ -1,5 +1,5 @@
 /**
- * CES Grundriss-Planer — 3D-Ansicht (v1.3, 02.12.2026)
+ * CES Grundriss-Planer — 3D-Ansicht (v1.5, 08.12.2026: Bühnenaufbau, Deckenlicht, Präsentationsmodus, Sonderformen)
  *
  * Wird erst beim Klick auf «In 3D ansehen» geladen (zusammen mit three.js r128).
  * Baut aus dem Planer-Zustand (alles in cm) einen begehbaren Raum.
@@ -58,6 +58,9 @@
     '#cp3d button.cp3d-sw{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;font-size:13px;font-weight:600;background:#f1f4f0;box-shadow:none}' +
     '#cp3d button.cp3d-sw[aria-pressed="true"]{background:#17B14B;color:#fff}' +
     '#cp3d button.cp3d-sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:none}' +
+    '#cp3d.tour .cp3d-bar,#cp3d.tour .cp3d-hint,#cp3d.tour .cp3d-panel,#cp3d.tour .cp3d-stick{display:none!important}' +
+    '#cp3d .cp3d-tourhint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(31,42,35,.7);color:#fff;font-size:13px;padding:7px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .8s}' +
+    '#cp3d.tour .cp3d-tourhint.an{opacity:1}' +
     '@media (max-width:520px){#cp3d .cp3d-title{display:none}#cp3d .cp3d-bar{justify-content:space-between}#cp3d .cp3d-panel{top:112px}}';
 
   function injectCss() {
@@ -626,11 +629,18 @@
     }
 
     // ── Boden und Decke ────────────────────────────────────────────────
+    // Sonderformen (08.12.2026, von mietagentur.ch): Boden/Decke als Umriss, Wände je Kante; Quelle window.CP_RAUMFORM aus planer.js
+    var RF = window.CP_RAUMFORM || null;
+    function umrissForm(spiegeln) {
+      var pts = RF ? RF.umriss(plan.room) : [[0, 0], [plan.room.w, 0], [plan.room.w, plan.room.h], [0, plan.room.h]], f = new T.Shape();
+      pts.forEach(function (p, k) { var x = p[0] * CM, y = (spiegeln ? -1 : 1) * p[1] * CM; if (k) f.lineTo(x, y); else f.moveTo(x, y); });
+      f.closePath();
+      return f;
+    }
     var ft = fdef.tex(T);
-    ft.repeat.set(W / 2, D / 2);
-    var floor = new T.Mesh(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({ map: ft, roughness: fdef.rough }));
+    ft.repeat.set(0.5, 0.5);   // ShapeGeometry: UV = Meter → eine Kachel = 2 m
+    var floor = new T.Mesh(new T.ShapeGeometry(umrissForm(true)), new T.MeshStandardMaterial({ map: ft, roughness: fdef.rough }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(W / 2, 0, D / 2);
     floor.receiveShadow = shadows;
     scene.add(floor);
 
@@ -644,19 +654,28 @@
       scene.add(lawn);
       scene.fog = new T.Fog(0xcfe1ee, far + 30, far + 200);
     } else {
-      var ceil = new T.Mesh(new T.PlaneGeometry(W, D), M.ceil);
+      var ceil = new T.Mesh(new T.ShapeGeometry(umrissForm(false)), M.ceil);
       ceil.rotation.x = Math.PI / 2;
-      ceil.position.set(W / 2, H, D / 2);
+      ceil.position.set(0, H, 0);
       scene.add(ceil);
     }
 
     // ── Waende mit Tueren und Fenstern ─────────────────────────────────
-    var WALLS = {
-      top:    { len: W, pos: [0, 0, 0], ry: 0,            u: function (it) { return it.x * CM; } },
-      bottom: { len: W, pos: [W, 0, D], ry: Math.PI,      u: function (it) { return W - it.x * CM; } },
-      left:   { len: D, pos: [0, 0, D], ry: Math.PI / 2,  u: function (it) { return D - it.y * CM; } },
-      right:  { len: D, pos: [W, 0, 0], ry: -Math.PI / 2, u: function (it) { return it.y * CM; } }
-    };
+    var WALLS = {};
+    var kanten = RF ? RF.waende(plan.room) : [
+      { id: 'top', art: 'top', x1: 0, y1: 0, x2: plan.room.w, y2: 0 }, { id: 'right', art: 'right', x1: plan.room.w, y1: 0, x2: plan.room.w, y2: plan.room.h },
+      { id: 'bottom', art: 'bottom', x1: 0, y1: plan.room.h, x2: plan.room.w, y2: plan.room.h }, { id: 'left', art: 'left', x1: 0, y1: 0, x2: 0, y2: plan.room.h }];
+    kanten.forEach(function (k) {
+      var x0 = Math.min(k.x1, k.x2) * CM, x1 = Math.max(k.x1, k.x2) * CM, z0 = Math.min(k.y1, k.y2) * CM, z1 = Math.max(k.y1, k.y2) * CM;
+      if (k.art === 'top') WALLS[k.id] = { len: x1 - x0, pos: [x0, 0, z0], ry: 0, u: function (it) { return it.x * CM - x0; } };
+      else if (k.art === 'bottom') WALLS[k.id] = { len: x1 - x0, pos: [x1, 0, z0], ry: Math.PI, u: function (it) { return x1 - it.x * CM; } };
+      else if (k.art === 'left') WALLS[k.id] = { len: z1 - z0, pos: [x0, 0, z1], ry: Math.PI / 2, u: function (it) { return z1 - it.y * CM; } };
+      else WALLS[k.id] = { len: z1 - z0, pos: [x0, 0, z0], ry: -Math.PI / 2, u: function (it) { return it.y * CM - z0; } };
+    });
+    // Ausgeschnittene Ecken: nicht begehbar
+    (RF ? RF.aussparungen(plan.room) : []).forEach(function (a) {
+      obstacles.push({ x: (a.x + a.w / 2) * CM, z: (a.y + a.h / 2) * CM, hw: a.w / 2 * CM, hd: a.h / 2 * CM, rot: 0 });
+    });
     var doorH = Math.min(DOOR_H, H - 0.12);
     var winTop = Math.min(WIN_TOP, H - 0.15), winSill = Math.min(WIN_SILL, winTop - 0.5);
     var openCount = { door: 0, window: 0 };
@@ -664,6 +683,7 @@
     Object.keys(WALLS).forEach(function (name) {
       if (wdef.open) return;
       var wl = WALLS[name], ops = [];
+      if (wl.len < 0.05) return;
       (plan.items || []).forEach(function (it) {
         if (it.type !== 'zone' || (it.zoneKind !== 'door' && it.zoneKind !== 'window') || it.wall !== name) return;
         var c = wl.u(it), hw = Math.min(it.w * CM, wl.len - 0.1) / 2;
@@ -767,10 +787,95 @@
       });
     });
 
+    // ── Bühnen-Aufbau (von mietagentur.ch übernommen 08.12.2026): Traversen, Leinwand, Vorhang, Strahler ─────────────────────────
+    // Rückseite = Bühnenkante, die am nächsten an einer Wand liegt; dort stehen Vorhang, Traverse und Leinwand.
+    function buehnenAufbau(g, it, w, h) {
+      var a = (it.rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      var ew = Math.abs(c) > 0.5 ? w : h, ed = Math.abs(c) > 0.5 ? h : w;   // Weltmasse (Drehung in 90°-Schritten)
+      var sx = it.x * CM, sz = it.y * CM;
+      var ab = [[sz - ed / 2, 0, -1], [D - sz - ed / 2, 0, 1], [sx - ew / 2, -1, 0], [W - sx - ew / 2, 1, 0]];
+      ab.sort(function (p, q) { return p[0] - q[0]; });
+      var bx = ab[0][1], bz = ab[0][2];
+      var lx = bx * c + bz * s, lz = -bx * s + bz * c;                    // Welt → lokal (wie beim Gehen)
+      var langsZ = Math.abs(lz) >= Math.abs(lx);
+      var span = langsZ ? w : h, dep = langsZ ? h : w;
+      var sg = new T.Group();
+      sg.rotation.y = Math.atan2(-(langsZ ? 0 : Math.sign(lx)), -(langsZ ? Math.sign(lz) : 0));
+      g.add(sg);
+      var top = 0.41, hoehe = Math.max(2.4, Math.min(H - 0.35, 4.6));
+      var hinten = -dep / 2;
+      // Vorhang mit Falten
+      var vc = cnv(512, 64), vx = vc.getContext('2d');
+      for (var i = 0; i < 512; i++) { var f = 0.55 + 0.45 * Math.sin(i / 512 * Math.PI * 2 * 14); vx.fillStyle = 'rgb(' + Math.round(70 * f) + ',' + Math.round(22 * f) + ',' + Math.round(30 * f) + ')'; vx.fillRect(i, 0, 1, 64); }
+      var vt = new T.CanvasTexture(vc); vt.encoding = T.sRGBEncoding;
+      var vh = Math.min(H - top - 0.05, hoehe + 0.4);
+      var vm = new T.Mesh(new T.PlaneGeometry(span, vh), new T.MeshStandardMaterial({ map: vt, roughness: 0.95, side: T.DoubleSide }));
+      vm.position.set(0, top + vh / 2, hinten + 0.04); vm.receiveShadow = shadows; sg.add(vm);
+      // Traverse: zwei Stützen + Querträger (je vier Gurtrohre)
+      var tr = 0.15, rohr = new T.CylinderGeometry(0.022, 0.022, 1, 6);
+      function gurt(x0, y0, z0, x1, y1, z1) {
+        var m = new T.Mesh(rohr, M.alu), dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dy, dz);
+        m.scale.set(1, l, 1); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx / l, dy / l, dz / l));
+        m.castShadow = shadows; sg.add(m);
+      }
+      var px = span / 2 - 0.3, pz = hinten + 0.35, oben = top + hoehe;
+      [-1, 1].forEach(function (sd) {
+        [[-tr, -tr], [tr, -tr], [-tr, tr], [tr, tr]].forEach(function (o) { gurt(sd * px + o[0], top, pz + o[1], sd * px + o[0], oben, pz + o[1]); });
+        for (var y = top; y < oben - 0.3; y += 0.6) gurt(sd * px - tr, y, pz - tr, sd * px + tr, y + 0.6, pz + tr);
+        box(sg, 0.6, 0.02, 0.6, M.alu, sd * px, top + 0.01, pz);
+      });
+      [[-tr, -tr], [-tr, tr], [tr, -tr], [tr, tr]].forEach(function (o) { gurt(-px - tr, oben + o[0] - tr, pz + o[1], px + tr, oben + o[0] - tr, pz + o[1]); });
+      for (var xx = -px; xx < px - 0.3; xx += 0.6) gurt(xx, oben - 2 * tr, pz - tr, xx + 0.6, oben, pz + tr);
+      // Leinwand (leuchtend) mit schwarzem Rahmen
+      var lw = Math.min(span - 1.4, 6), lh = lw * 9 / 16;
+      if (lw > 1.2 && lh < hoehe - 0.6) {
+        var lc = cnv(1024, 576), lg = lc.getContext('2d');
+        var gr = lg.createLinearGradient(0, 0, 1024, 576); gr.addColorStop(0, '#0f2a3d'); gr.addColorStop(1, '#0f5132');
+        lg.fillStyle = gr; lg.fillRect(0, 0, 1024, 576);
+        lg.fillStyle = 'rgba(235,217,168,.95)'; lg.textAlign = 'center'; lg.font = '600 78px Georgia, serif';
+        lg.fillText('Herzlich willkommen', 512, 300);
+        lg.fillStyle = 'rgba(255,255,255,.6)'; lg.font = '28px sans-serif'; lg.fillText('catering-miete.ch', 512, 380);
+        var lt = new T.CanvasTexture(lc); lt.encoding = T.sRGBEncoding;
+        var ly = oben - 2 * tr - 0.25 - lh / 2;
+        box(sg, lw + 0.1, lh + 0.1, 0.05, M.black, 0, ly, pz - 0.05);
+        var lm = new T.Mesh(new T.PlaneGeometry(lw, lh), new T.MeshBasicMaterial({ map: lt }));
+        lm.position.set(0, ly, pz - 0.02); sg.add(lm);
+      }
+      // LED-Kante vorne
+      var led = new T.Mesh(new T.BoxGeometry(span, 0.03, 0.02), new T.MeshBasicMaterial({ color: 0xffc98a }));
+      led.position.set(0, 0.36, dep / 2 + 0.012); sg.add(led);
+      // Strahler an der Traverse, auf die Bühnenmitte
+      [-1, 1].forEach(function (sd) {
+        var x = sd * Math.min(px - 0.6, span / 4), kz = pz + 0.35;
+        var lamp = cyl(sg, 0.09, 0.12, 0.28, M.black, x, oben - 2 * tr - 0.2, kz);
+        lamp.rotation.x = 0.7;
+        var sp = new T.SpotLight(0xffe2b8, 1.4, 14, 0.55, 0.6, 1.2);
+        sp.position.set(x, oben - 2 * tr - 0.3, kz);
+        sp.target.position.set(x * 0.4, top, 0.3);
+        sg.add(sp); sg.add(sp.target);
+      });
+    }
+
     // ── Licht ──────────────────────────────────────────────────────────
-    scene.add(new T.HemisphereLight(0xffffff, 0xcbb89c, 0.8));
+    scene.add(new T.HemisphereLight(0xffffff, 0xcbb89c, 0.5));
+    // Warmes Deckenlicht: Downlights im Raster (ohne Schatten; draussen keine)
+    if (!wdef.open) {
+      var nx = Math.max(1, Math.round(W / 4.5)), nz = Math.max(1, Math.round(D / 4.5));
+      var maxL = shadows ? 12 : 4;   // Handy: weniger Lichtquellen
+      while (nx * nz > maxL) { if (nx >= nz) nx--; else nz--; }
+      var dlGeo = new T.CylinderGeometry(0.09, 0.09, 0.02, 16), dlMat = new T.MeshBasicMaterial({ color: 0xfff1d6 });
+      for (var ix = 0; ix < nx; ix++) {
+        for (var iz = 0; iz < nz; iz++) {
+          var lpx = W * (ix + 0.5) / nx, lpz = D * (iz + 0.5) / nz;
+          var dl = new T.Mesh(dlGeo, dlMat); dl.position.set(lpx, H - 0.011, lpz); scene.add(dl);
+          var pl = new T.PointLight(0xffd6a0, 0.45, Math.max(6, H * 2.4), 2);
+          pl.position.set(lpx, H - 0.25, lpz); scene.add(pl);
+        }
+      }
+    }
     var big = Math.max(W, D);
-    var sun = new T.DirectionalLight(0xfff4e2, 0.6);
+    var sun = new T.DirectionalLight(0xfff4e2, 0.5);
     sun.position.set(W / 2 - big * 0.35, big * 1.3 + H, D / 2 - big * 0.25);
     sun.target.position.set(W / 2, 0, D / 2);
     scene.add(sun.target);
@@ -803,11 +908,26 @@
         } else if (it.zoneKind === 'dance') {
           var dt = checkerTexture(T);
           dt.repeat.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
-          var dm = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: dt, roughness: 0.3 }));
+          var dm = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: dt, roughness: 0.16, metalness: 0.1 }));
           dm.rotation.x = -Math.PI / 2;
           dm.position.y = 0.006;
           dm.receiveShadow = shadows;
           g.add(dm);
+        } else if (it.zoneKind === 'bar') { // Bar (easyBar-Tresen): Theke 1,10 m mit Holzabdeckung
+          box(g, w, 1.10, h, M.black, 0, 0.55, 0);
+          box(g, w + 0.04, 0.04, h + 0.04, M.oak, 0, 1.12, 0);
+          obstacles.push({ x: it.x * CM, z: it.y * CM, hw: w / 2, hd: h / 2, rot: it.rot || 0 });
+        } else if (it.zoneKind === 'wand') { // Trennwand bis zur Decke
+          box(g, w, H, Math.max(0.08, h), M.wall, 0, H / 2, 0);
+          obstacles.push({ x: it.x * CM, z: it.y * CM, hw: w / 2, hd: Math.max(0.08, h) / 2, rot: it.rot || 0 });
+        } else if (it.zoneKind === 'foyer') { // Foyer/Bereich = anderer Boden (Steinplatten), begehbar
+          var fyt = stoneTexture(T);
+          fyt.repeat.set(Math.max(0.5, w / 2), Math.max(0.5, h / 2));
+          var fy = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: fyt, roughness: 0.8 }));
+          fy.rotation.x = -Math.PI / 2;
+          fy.position.y = 0.004;
+          fy.receiveShadow = shadows;
+          g.add(fy);
         } else if (it.zoneKind === 'buffet') {
           clothTable(g, 'r' + it.w + 'x' + it.h, function () { return loopRect(w, h); }, TABLE_H);
           box(g, Math.max(0.2, w - 0.3), 0.006, Math.max(0.15, h * 0.42), M.runner, 0, TABLE_H + 0.006, 0);
@@ -815,6 +935,7 @@
         } else { // Buehne
           box(g, w, 0.38, h, M.stage, 0, 0.19, 0);
           box(g, w + 0.02, 0.03, h + 0.02, M.stageTop, 0, 0.395, 0);
+          buehnenAufbau(g, it, w, h);
           obstacles.push({ x: it.x * CM, z: it.y * CM, hw: w / 2, hd: h / 2, rot: it.rot || 0 });
         }
         return;
@@ -1006,11 +1127,13 @@
     bar.appendChild(mk('span', 'cp3d-title', '3D-Ansicht'));
     var bWalk = mk('button', null, 'Begehen'); bWalk.type = 'button';
     var bTop = mk('button', null, 'Übersicht'); bTop.type = 'button';
+    var bShow = mk('button', null, '▶ Präsentation'); bShow.type = 'button';
+    bShow.title = 'Automatische Kamerafahrt durch den Raum (Tippen oder Taste beendet)';
     var bClose = mk('button', 'cp3d-close', 'Schliessen'); bClose.type = 'button';
     var bRoom = mk('button', null, 'Raum'); bRoom.type = 'button';
     bRoom.title = 'Boden und Wände wählen';
     bRoom.setAttribute('aria-expanded', 'false');
-    bar.appendChild(bWalk); bar.appendChild(bTop); bar.appendChild(bRoom); bar.appendChild(bClose);
+    bar.appendChild(bWalk); bar.appendChild(bTop); bar.appendChild(bShow); bar.appendChild(bRoom); bar.appendChild(bClose);
     root.appendChild(bar);
 
     // Auswahl Boden / Waende
@@ -1049,6 +1172,8 @@
     hint.appendChild(hintMain); hint.appendChild(hintSub);
     root.appendChild(hint);
 
+    var tourHint = mk('div', 'cp3d-tourhint', 'Tippen oder Taste: Präsentation beenden');
+    root.appendChild(tourHint);
     var stick = mk('div', 'cp3d-stick'), knob = mk('i');
     stick.appendChild(knob);
     root.appendChild(stick);
@@ -1066,6 +1191,8 @@
     var shadows = !touch;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
     renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = shadows;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -1121,6 +1248,25 @@
           : 'Maus ziehen: drehen · Mausrad: Abstand · Esc: schliessen';
       }
     }
+    // Präsentation (07.12.2026): Kamerafahrt von der Übersicht in den Raum und zurück, ohne Bedienelemente (für Videos)
+    var tour = null;
+    function tourStart() {
+      var buehne = (plan.items || []).filter(function (i) { return i.type === 'zone' && i.zoneKind === 'stage'; })[0];
+      tour = { t0: performance.now(), vorher: st.mode, az0: st.az, ziel: buehne ? { x: buehne.x * CM, z: buehne.y * CM } : null };
+      st.mode = 'tour';
+      root.classList.add('tour'); root.classList.remove('walk');
+      camera.fov = 50; camera.updateProjectionMatrix();
+      tourHint.classList.add('an');
+      setTimeout(function () { tourHint.classList.remove('an'); }, 2500);
+      canvas.focus();
+    }
+    function tourEnde() {
+      if (!tour) return;
+      var m = tour.vorher; tour = null;
+      root.classList.remove('tour');
+      setMode(m);
+    }
+    bShow.addEventListener('click', tourStart);
     bWalk.addEventListener('click', function () { setMode('walk'); canvas.focus(); });
     bTop.addEventListener('click', function () { setMode('top'); canvas.focus(); });
 
@@ -1137,6 +1283,7 @@
     function lookPtrs() { return Object.keys(ptrs).map(function (k) { return ptrs[k]; }).filter(function (p) { return p.role === 'look'; }); }
     function onDown(e) {
       canvas.focus();
+      if (tour) { e.preventDefault(); tourEnde(); return; }
       var role = 'look';
       if (touch && st.mode === 'walk' && e.clientX < window.innerWidth * 0.42 && e.clientY > window.innerHeight * 0.45) {
         var hasMove = Object.keys(ptrs).some(function (k) { return ptrs[k].role === 'move'; });
@@ -1199,6 +1346,7 @@
     var MOVE_KEYS = { w: 1, a: 1, s: 1, d: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1, shift: 1 };
     function onKeyDown(e) {
       var k = (e.key || '').toLowerCase();
+      if (tour) { e.preventDefault(); e.stopImmediatePropagation(); tourEnde(); return; }
       if (k === 'escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
       if (k === 'tab') return;
       if ((k === 'enter' || k === ' ') && e.target && e.target.tagName === 'BUTTON') { e.stopImmediatePropagation(); return; }
@@ -1224,6 +1372,26 @@
       var dt = Math.min(0.05, (now - last) / 1000 || 0);
       last = now;
 
+      if (st.mode === 'tour' && tour) {
+        var T_LOOP = 36, tt = (now - tour.t0) / 1000;
+        var k = 0.5 - 0.5 * Math.cos(2 * Math.PI * tt / T_LOOP);         // 0 = Übersicht, 1 = im Raum
+        var az = tour.az0 + 2 * Math.PI * 0.75 * tt / T_LOOP;
+        var bigT = Math.max(world.W, world.D), dO = bigT * 0.95 + world.H, pO = 0.85;
+        var rI = 0.36 * Math.min(world.W, world.D), yI = Math.min(1.75, world.H - 0.3);
+        var ox = ctr.x + dO * Math.sin(pO) * Math.sin(az), oy = ctr.y + dO * Math.cos(pO), oz = ctr.z + dO * Math.sin(pO) * Math.cos(az);
+        var ix = ctr.x + rI * Math.sin(az), iz = ctr.z + rI * Math.cos(az);
+        if (tour.ziel) {   // mit Bühne: Bogen vor der Bühne, Blick immer auf sie
+          var vx = ctr.x - tour.ziel.x, vz = ctr.z - tour.ziel.z, R = Math.hypot(vx, vz) * 1.7 + 1;
+          var phi = Math.atan2(vx, vz) + 0.75 * Math.sin(2 * Math.PI * tt / T_LOOP * 1.5);
+          ix = Math.max(0.8, Math.min(world.W - 0.8, tour.ziel.x + R * Math.sin(phi)));
+          iz = Math.max(0.8, Math.min(world.D - 0.8, tour.ziel.z + R * Math.cos(phi)));
+        }
+        camera.position.set(ox + (ix - ox) * k, oy + (yI - oy) * k, oz + (iz - oz) * k);
+        var zx = tour.ziel ? tour.ziel.x : ctr.x, zy = tour.ziel ? 1.5 : 0.9, zz = tour.ziel ? tour.ziel.z : ctr.z;
+        camera.lookAt(ctr.x + (zx - ctr.x) * k, ctr.y + (zy - ctr.y) * k, ctr.z + (zz - ctr.z) * k);
+        renderer.render(world.scene, camera);
+        return;
+      }
       if (st.mode === 'walk') {
         var K = st.keys;
         var turn = (K.arrowleft ? 1 : 0) - (K.arrowright ? 1 : 0);
