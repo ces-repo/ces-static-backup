@@ -2,7 +2,7 @@
 <urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd http://www.google.com/schemas/sitemap-image/1.1 http://www.google.com/schemas/sitemap-image/1.1/sitemap-image.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/shop</loc>
-		<lastmod>2026-12-08T08:52:01+00:00</lastmod>
+		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
 	</url>
 	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/schale-oco-7-5-cm.html</loc>
@@ -282,13 +282,6 @@
 		<lastmod>2025-11-29T04:01:15+00:00</lastmod>
 		<image:image>
 			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2019/01/Teller-20.webp</image:loc>
-		</image:image>
-	</url>
-	<url>
-		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-pink-mieten.html</loc>
-		<lastmod>2025-11-30T03:01:11+00:00</lastmod>
-		<image:image>
-			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/Organza-pink.webp</image:loc>
 		</image:image>
 	</url>
 	<url>
@@ -936,13 +929,6 @@
 		</image:image>
 	</url>
 	<url>
-		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-orange-mieten.html</loc>
-		<lastmod>2025-12-14T03:00:59+00:00</lastmod>
-		<image:image>
-			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/organza-orange.webp</image:loc>
-		</image:image>
-	</url>
-	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/chafing-dish-mieten.html</loc>
 		<lastmod>2025-12-14T03:01:21+00:00</lastmod>
 		<image:image>
@@ -1216,13 +1202,6 @@
 		</image:image>
 	</url>
 	<url>
-		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-lavendel-mieten.html</loc>
-		<lastmod>2025-12-19T03:01:04+00:00</lastmod>
-		<image:image>
-			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2018/08/Organza-lavendel.webp</image:loc>
-		</image:image>
-	</url>
-	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/garderobe-garderobenstaender-chrom-inkl-buegel-mieten.html</loc>
 		<lastmod>2025-12-19T03:01:59+00:00</lastmod>
 		<image:image>
@@ -1395,13 +1374,6 @@
 		<lastmod>2025-12-22T03:02:03+00:00</lastmod>
 		<image:image>
 			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2021/10/Konferenz-city.webp</image:loc>
-		</image:image>
-	</url>
-	<url>
-		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-rot-mieten.html</loc>
-		<lastmod>2025-12-22T04:01:19+00:00</lastmod>
-		<image:image>
-			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/Organza-Rot.webp</image:loc>
 		</image:image>
 	</url>
 	<url>
@@ -2928,6 +2900,34 @@
 		<lastmod>2026-12-08T08:52:01+00:00</lastmod>
 		<image:image>
 			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/media/catalog/product/c/h/chinoise.webp</image:loc>
+		</image:image>
+	</url>
+	<url>
+		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-lavendel-mieten.html</loc>
+		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
+		<image:image>
+			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2018/08/Organza-lavendel.webp</image:loc>
+		</image:image>
+	</url>
+	<url>
+		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-orange-mieten.html</loc>
+		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
+		<image:image>
+			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/organza-orange.webp</image:loc>
+		</image:image>
+	</url>
+	<url>
+		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-pink-mieten.html</loc>
+		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
+		<image:image>
+			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/Organza-pink.webp</image:loc>
+		</image:image>
+	</url>
+	<url>
+		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/organza-schleifenband-rot-mieten.html</loc>
+		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
+		<image:image>
+			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/Organza-Rot.webp</image:loc>
 		</image:image>
 	</url>
 </urlset>
