@@ -1,5 +1,5 @@
 /**
- * CES Grundriss-Planer — 3D-Ansicht (v1.5, 08.12.2026: Bühnenaufbau, Deckenlicht, Präsentationsmodus, Sonderformen)
+ * CES Grundriss-Planer — 3D-Ansicht (v1.6, 21.12.2026: Hinspringen per Tipp in der Übersicht, Hinsetzen auf einen Stuhl; v1.5 08.12.2026: Bühnenaufbau, Deckenlicht, Präsentationsmodus, Sonderformen)
  *
  * Wird erst beim Klick auf «In 3D ansehen» geladen (zusammen mit three.js r128).
  * Baut aus dem Planer-Zustand (alles in cm) einen begehbaren Raum.
@@ -23,6 +23,7 @@
 
   var CM = 0.01;
   var EYE = 1.65;          // Augenhoehe
+  var EYE_SIT = 1.18;      // Augenhoehe sitzend
   var BODY = 0.25;         // Koerper-Radius fuer Kollisionen
   var TABLE_H = 0.75;
   var SEAT_GAP = 0.30;     // Stuhlmitte ab Tischkante
@@ -1068,7 +1069,7 @@
       });
     }
 
-    return { scene: scene, W: W, D: D, H: H, obstacles: obstacles, chairs: seats.length, openings: openCount };
+    return { scene: scene, W: W, D: D, H: H, obstacles: obstacles, chairs: seats.length, seats: seats, openings: openCount };
   }
 
   // ── Kollision beim Gehen ─────────────────────────────────────────────
@@ -1128,12 +1129,14 @@
     var bWalk = mk('button', null, 'Begehen'); bWalk.type = 'button';
     var bTop = mk('button', null, 'Übersicht'); bTop.type = 'button';
     var bShow = mk('button', null, '▶ Präsentation'); bShow.type = 'button';
+    var bSit = mk('button', null, 'Hinsetzen'); bSit.type = 'button';
+    bSit.title = 'Auf den nächsten Stuhl setzen und den Raum aus Sicht eines Gastes sehen';
     bShow.title = 'Automatische Kamerafahrt durch den Raum (Tippen oder Taste beendet)';
     var bClose = mk('button', 'cp3d-close', 'Schliessen'); bClose.type = 'button';
     var bRoom = mk('button', null, 'Raum'); bRoom.type = 'button';
     bRoom.title = 'Boden und Wände wählen';
     bRoom.setAttribute('aria-expanded', 'false');
-    bar.appendChild(bWalk); bar.appendChild(bTop); bar.appendChild(bShow); bar.appendChild(bRoom); bar.appendChild(bClose);
+    bar.appendChild(bWalk); bar.appendChild(bTop); bar.appendChild(bSit); bar.appendChild(bShow); bar.appendChild(bRoom); bar.appendChild(bClose);
     root.appendChild(bar);
 
     // Auswahl Boden / Waende
@@ -1213,6 +1216,7 @@
       world = buildScene(T, plan, shadows);
       disposeScene(old.scene);
       if (current) current.world = world;
+      updateSitUi();
       if (typeof plan.onStyle === 'function') {
         try { plan.onStyle({ floor: sel.floor, wall: sel.wall }); } catch (e) {}
       }
@@ -1225,29 +1229,101 @@
       pos: { x: world.W / 2, z: world.D - 0.7 },
       yaw: 0, pitch: -0.06,
       az: 0.55, pol: 0.95, dist: Math.max(world.W, world.D) * 1.05 + world.H,
-      keys: {}, joy: { x: 0, y: 0 }
+      keys: {}, joy: { x: 0, y: 0 }, seated: false
     };
     // Start: Blick entlang der laengeren Raumachse
     if (world.W > world.D * 1.3) { st.pos = { x: 0.7, z: world.D / 2 }; st.yaw = -Math.PI / 2; }
     resolve(st.pos, world);
 
+    // Hinsetzen (21.12.2026): auf einen Stuhl, Blick zum Tisch; jede Gehbewegung steht wieder auf
+    function seatsOf() { return (world && world.seats) || []; }
+    function nearestSeat(x, z, maxD) {
+      var best = null, bd = maxD == null ? Infinity : maxD;
+      seatsOf().forEach(function (s) { var d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } });
+      return best;
+    }
+    function sitOn(s) {
+      st.seated = true;
+      st.pos = { x: s.x, z: s.z };
+      st.yaw = s.ry; st.pitch = -0.12;
+      if (st.mode !== 'walk') setMode('walk'); else updateSitUi();
+    }
+    function standUp() {
+      if (!st.seated) return;
+      st.seated = false;
+      resolve(st.pos, world);
+      updateSitUi();
+    }
+    function updateSitUi() {
+      bSit.hidden = !seatsOf().length;
+      bSit.textContent = st.seated ? 'Aufstehen' : 'Hinsetzen';
+      bSit.setAttribute('aria-pressed', st.seated ? 'true' : 'false');
+      setHint();
+    }
+    function setHint() {
+      var m = st.mode;
+      if (m === 'walk' && st.seated) {
+        hintMain.textContent = touch
+          ? 'Sie sitzen. Ziehen: umsehen · links unten ziehen: aufstehen und gehen'
+          : 'Sie sitzen. Maus ziehen: umsehen · W A S D: aufstehen und gehen · Esc: schliessen';
+      } else if (m === 'walk') {
+        hintMain.textContent = touch
+          ? 'Links unten ziehen: gehen · sonst ziehen: umsehen'
+          : 'Maus ziehen: umsehen · W A S D oder Pfeiltasten: gehen · Esc: schliessen';
+      } else {
+        hintMain.textContent = touch
+          ? 'Ziehen: drehen · zwei Finger: Abstand · antippen: dort hineingehen'
+          : 'Maus ziehen: drehen · Mausrad: Abstand · klicken: dort hineingehen · Esc: schliessen';
+      }
+    }
     function setMode(m) {
+      if (m === 'top') st.seated = false;
       st.mode = m;
       root.classList.toggle('walk', m === 'walk');
       bWalk.setAttribute('aria-pressed', m === 'walk' ? 'true' : 'false');
       bTop.setAttribute('aria-pressed', m === 'top' ? 'true' : 'false');
       camera.fov = m === 'walk' ? 70 : 45;
       camera.updateProjectionMatrix();
-      if (m === 'walk') {
-        hintMain.textContent = touch
-          ? 'Links unten ziehen: gehen · sonst ziehen: umsehen'
-          : 'Maus ziehen: umsehen · W A S D oder Pfeiltasten: gehen · Esc: schliessen';
-      } else {
-        hintMain.textContent = touch
-          ? 'Ziehen: drehen · zwei Finger: Abstand'
-          : 'Maus ziehen: drehen · Mausrad: Abstand · Esc: schliessen';
-      }
+      updateSitUi();
     }
+    // Hinspringen (21.12.2026): in der Übersicht auf den Boden tippen -> dort in «Begehen», auf einen Stuhl -> hinsetzen
+    var ray = new T.Vector3();
+    function jumpTo(cx, cy) {
+      var r = canvas.getBoundingClientRect();
+      ray.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1, 0.5).unproject(camera);
+      ray.sub(camera.position).normalize();
+      if (ray.y > -0.02) return false;
+      function hit(y) { var t = (y - camera.position.y) / ray.y; return { x: camera.position.x + ray.x * t, z: camera.position.z + ray.z * t }; }
+      // Stuhl getroffen? Auf Sitzhoehe und am Boden pruefen
+      var sh = hit(0.45), s = nearestSeat(sh.x, sh.z, 0.3);
+      var fl = hit(0), x = fl.x, z = fl.z;
+      if (!s) s = nearestSeat(x, z, 0.3);
+      if (s) { sitOn(s); return true; }
+      if (x < 0 || z < 0 || x > world.W || z > world.D) return false;
+      var p = { x: x, z: z };
+      resolve(p, world);
+      // auf einen Tisch o. ae. getippt: an den naechsten Stuhl daran setzen
+      if (Math.hypot(p.x - x, p.z - z) > 0.05) {
+        s = nearestSeat(x, z, 1.6);
+        if (s) { sitOn(s); return true; }
+      }
+      st.seated = false;
+      st.pos = p;
+      // Blick zur Raummitte (in Kamerarichtung schaute man am Rand oft gegen die Wand)
+      var vx = world.W / 2 - p.x, vz = world.D / 2 - p.z, h = Math.hypot(vx, vz);
+      if (h < 1) { vx = ray.x; vz = ray.z; h = Math.hypot(vx, vz) || 1; }
+      st.yaw = Math.atan2(-vx / h, -vz / h); st.pitch = -0.06;
+      setMode('walk');
+      return true;
+    }
+    bSit.addEventListener('click', function () {
+      if (st.seated) { standUp(); canvas.focus(); return; }
+      var x = st.pos.x, z = st.pos.z;
+      if (st.mode !== 'walk') { x = ctr.x; z = ctr.z; }
+      var s = nearestSeat(x, z);
+      if (s) sitOn(s);
+      canvas.focus();
+    });
     // Präsentation (07.12.2026): Kamerafahrt von der Übersicht in den Raum und zurück, ohne Bedienelemente (für Videos)
     var tour = null;
     function tourStart() {
@@ -1289,7 +1365,8 @@
         var hasMove = Object.keys(ptrs).some(function (k) { return ptrs[k].role === 'move'; });
         if (!hasMove) role = 'move';
       }
-      ptrs[e.pointerId] = { role: role, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY };
+      ptrs[e.pointerId] = { role: role, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, t0: performance.now() };
+      if (ptrCount() > 1) Object.keys(ptrs).forEach(function (k) { ptrs[k].multi = true; });
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
       canvas.classList.add('drag');
       var lp = lookPtrs();
@@ -1327,7 +1404,10 @@
       var p = ptrs[e.pointerId];
       if (!p) return;
       if (p.role === 'move') { st.joy.x = st.joy.y = 0; knob.style.transform = ''; }
+      var tap = e.type === 'pointerup' && st.mode === 'top' && p.role === 'look' && !p.multi && ptrCount() === 1 &&
+        Math.hypot(e.clientX - p.ox, e.clientY - p.oy) < 7 && performance.now() - p.t0 < 500;
       delete ptrs[e.pointerId];
+      if (tap) jumpTo(e.clientX, e.clientY);
       pinch = 0;
       if (!ptrCount()) canvas.classList.remove('drag');
     }
@@ -1398,6 +1478,7 @@
         st.yaw += turn * 1.9 * dt;
         var f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0) - st.joy.y;
         var r = (K.d ? 1 : 0) - (K.a ? 1 : 0) + st.joy.x;
+        if ((f || r) && st.seated) standUp();
         if (f || r) {
           var l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
           var sp = (K.shift ? 3.4 : 1.7) * dt;
@@ -1406,7 +1487,7 @@
           st.pos.z += (-cy * f - sy * r) * sp;
           resolve(st.pos, world);
         }
-        camera.position.set(st.pos.x, Math.min(EYE, world.H - 0.15), st.pos.z);
+        camera.position.set(st.pos.x, Math.min(st.seated ? EYE_SIT : EYE, world.H - 0.15), st.pos.z);
         camera.rotation.set(st.pitch, st.yaw, 0);
       } else {
         var big = Math.max(world.W, world.D);
