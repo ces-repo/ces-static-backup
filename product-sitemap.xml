@@ -2,7 +2,7 @@
 <urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd http://www.google.com/schemas/sitemap-image/1.1 http://www.google.com/schemas/sitemap-image/1.1/sitemap-image.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/shop</loc>
-		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
+		<lastmod>2026-12-30T08:56:45+00:00</lastmod>
 	</url>
 	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/schale-oco-7-5-cm.html</loc>
@@ -2490,13 +2490,6 @@
 		</image:image>
 	</url>
 	<url>
-		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/wellentisch.html</loc>
-		<lastmod>2026-06-03T08:54:41+00:00</lastmod>
-		<image:image>
-			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2023/01/Wellentisch.webp</image:loc>
-		</image:image>
-	</url>
-	<url>
 		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/lichterkette-festbeleuchtung-mieten.html</loc>
 		<lastmod>2026-06-23T14:25:23+00:00</lastmod>
 		<image:image>
@@ -2928,6 +2921,13 @@
 		<lastmod>2026-12-14T01:00:05+00:00</lastmod>
 		<image:image>
 			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2020/01/Organza-Rot.webp</image:loc>
+		</image:image>
+	</url>
+	<url>
+		<loc>https://ces-repo.github.io/ces-static-backup/Vermietung/wellentisch.html</loc>
+		<lastmod>2026-12-30T08:56:45+00:00</lastmod>
+		<image:image>
+			<image:loc>https://ces-repo.github.io/ces-static-backup/wp-content/uploads/2023/01/Wellentisch.webp</image:loc>
 		</image:image>
 	</url>
 </urlset>
